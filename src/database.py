@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import chromadb
 
@@ -95,3 +96,10 @@ class PhotoVectorStore:
             )
 
         return matches
+
+    def get_all_embeddings(self) -> tuple[list[str], list[list[float]], list[dict[str, Any]]]:
+        records = self.collection.get(include=["embeddings", "metadatas"])
+        ids = list(records["ids"])
+        embeddings = [list(vec) for vec in records["embeddings"]]
+        metadatas = [dict(meta) if meta else {} for meta in records["metadatas"]]
+        return ids, embeddings, metadatas

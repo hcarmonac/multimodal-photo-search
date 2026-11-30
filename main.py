@@ -1,10 +1,12 @@
 import argparse
+import webbrowser
 from pathlib import Path
 
 from src.database import PhotoVectorStore
 from src.encoders import MultimodalEncoder
 from src.indexer import index_directory
 from src.search import search_photos
+from src.visualizer import build_gallery_map
 
 
 def main() -> None:
@@ -15,6 +17,11 @@ def main() -> None:
         "carpeta",
         nargs="?",
         help="Ruta a la carpeta con fotos para indexar (opcional si ya existen fotos en la BD)",
+    )
+    parser.add_argument(
+        "--mapa",
+        action="store_true",
+        help="Genera el mapa interactivo 2D (UMAP) de la galería y lo abre en el navegador",
     )
     args = parser.parse_args()
 
@@ -38,6 +45,15 @@ def main() -> None:
         except ValueError as error:
             if db.count() == 0:
                 parser.exit(1, f"{error}\n")
+            print(error)
+
+    if args.mapa:
+        try:
+            print("Generando mapa 2D de embeddings con UMAP...")
+            ruta_mapa = build_gallery_map(db)
+            print(f"Mapa guardado en: {ruta_mapa}")
+            webbrowser.open(ruta_mapa.as_uri())
+        except ValueError as error:
             print(error)
 
     print(f"\nTotal de fotos disponibles en base de datos: {db.count()}")

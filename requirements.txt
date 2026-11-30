@@ -4,3 +4,5 @@ pillow-heif
 numpy
 chromadb
 python-dotenv
+umap-learn
+plotly
