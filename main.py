@@ -1,12 +1,34 @@
 import argparse
 import webbrowser
 from pathlib import Path
+from typing import Sequence
 
 from src.database import PhotoVectorStore
 from src.encoders import MultimodalEncoder
 from src.indexer import index_directory
 from src.search import search_photos
 from src.visualizer import build_gallery_map
+
+
+def print_search_results(resultados: Sequence[object], tiene_fecha: bool) -> None:
+    if not resultados:
+        print("No hay fotos indexadas en la base de datos.")
+        return
+
+    for posicion, item in enumerate(resultados, start=1):
+        if tiene_fecha:
+            detalles = (
+                f"score: {getattr(item, 'final_score'):.3f} "
+                f"[sem: {getattr(item, 'similarity'):.3f} | temp: {getattr(item, 'temporal_score'):.2f}]"
+            )
+        else:
+            detalles = f"similitud: {getattr(item, 'similarity'):.3f}"
+
+        date_iso = getattr(item, "date_iso", None)
+        if date_iso:
+            detalles += f" | fecha: {date_iso}"
+
+        print(f"{posicion}. {getattr(item, 'path').name} ({detalles})")
 
 
 def main() -> None:
@@ -22,6 +44,13 @@ def main() -> None:
         "--mapa",
         action="store_true",
         help="Genera el mapa interactivo 2D (UMAP) de la galería y lo abre en el navegador",
+    )
+    parser.add_argument(
+        "-q",
+        "--query",
+        type=str,
+        default=None,
+        help="Proyecta una consulta en el mapa 2D UMAP y resalta los resultados Top-K",
     )
     args = parser.parse_args()
 
@@ -47,10 +76,27 @@ def main() -> None:
                 parser.exit(1, f"{error}\n")
             print(error)
 
-    if args.mapa:
+    if args.mapa or args.query:
         try:
-            print("Generando mapa 2D de embeddings con UMAP...")
-            ruta_mapa = build_gallery_map(db)
+            query_text = args.query.strip() if args.query else None
+            query_embedding = None
+            top_results = None
+            tiene_fecha = False
+
+            if query_text:
+                print(f'\nResultados para "{query_text}":')
+                top_results, tiene_fecha = search_photos(query_text, db, encoder)
+                print_search_results(top_results, tiene_fecha)
+                query_embedding = encoder.encode_text(query_text)
+
+            print("\nGenerando mapa 2D de embeddings con UMAP...")
+            ruta_mapa = build_gallery_map(
+                db,
+                query_text=query_text,
+                query_embedding=query_embedding,
+                top_results=top_results,
+                has_temporal_filter=tiene_fecha,
+            )
             print(f"Mapa guardado en: {ruta_mapa}")
             webbrowser.open(ruta_mapa.as_uri())
         except ValueError as error:
@@ -65,24 +111,7 @@ def main() -> None:
             break
 
         resultados, tiene_fecha = search_photos(descripcion, db, encoder)
-
-        if not resultados:
-            print("No hay fotos indexadas en la base de datos.")
-            continue
-
-        for posicion, item in enumerate(resultados, start=1):
-            if tiene_fecha:
-                detalles = (
-                    f"score: {item.final_score:.3f} "
-                    f"[sem: {item.similarity:.3f} | temp: {item.temporal_score:.2f}]"
-                )
-            else:
-                detalles = f"similitud: {item.similarity:.3f}"
-
-            if item.date_iso:
-                detalles += f" | fecha: {item.date_iso}"
-
-            print(f"{posicion}. {item.path.name} ({detalles})")
+        print_search_results(resultados, tiene_fecha)
 
 
 if __name__ == "__main__":
