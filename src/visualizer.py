@@ -11,7 +11,7 @@ from umap import UMAP
 
 from src.metadata import IMAGE_READ_ERRORS  # Importarlo también registra el soporte HEIC en Pillow
 from src.config import MAP_OUTPUT_PATH, MAP_THUMBNAIL_SIZE
-from src.database import PhotoVectorStore
+from src.database import PhotoVectorStore, SearchResult
 
 
 @dataclass(slots=True)
@@ -89,7 +89,7 @@ def build_gallery_map(
     labels: list[str] | None = None,
     query_text: str | None = None,
     query_embedding: np.ndarray | list[float] | None = None,
-    top_results: Sequence[object] | None = None,
+    top_results: Sequence[SearchResult] | None = None,
     has_temporal_filter: bool = False,
 ) -> Path:
     _, embeddings, metadatas = db.get_all_embeddings()
@@ -98,14 +98,14 @@ def build_gallery_map(
     top_lookup: dict[Path, tuple[int, str]] = {}
     if top_results:
         for rank, item in enumerate(top_results, start=1):
-            item_path = Path(str(getattr(item, "path"))).resolve()
+            item_path = item.path.resolve()
             if has_temporal_filter:
                 info = (
-                    f"Top #{rank} · score {getattr(item, 'final_score'):.3f} "
-                    f"(sem {getattr(item, 'similarity'):.2f} | temp {getattr(item, 'temporal_score'):.2f})"
+                    f"Top #{rank} · score {item.final_score:.3f} "
+                    f"(sem {item.similarity:.2f} | temp {item.temporal_score:.2f})"
                 )
             else:
-                info = f"Top #{rank} · sim {getattr(item, 'similarity'):.3f}"
+                info = f"Top #{rank} · sim {item.similarity:.3f}"
             top_lookup[item_path] = (rank, info)
 
     points: list[GalleryPoint] = []

@@ -3,14 +3,14 @@ import webbrowser
 from pathlib import Path
 from typing import Sequence
 
-from src.database import PhotoVectorStore
+from src.database import PhotoVectorStore, SearchResult
 from src.encoders import MultimodalEncoder
 from src.indexer import index_directory
 from src.search import parse_temporal_query, search_photos
 from src.visualizer import build_gallery_map
 
 
-def print_search_results(resultados: Sequence[object], tiene_fecha: bool) -> None:
+def print_search_results(resultados: Sequence[SearchResult], tiene_fecha: bool) -> None:
     if not resultados:
         print("No hay fotos indexadas en la base de datos.")
         return
@@ -18,17 +18,16 @@ def print_search_results(resultados: Sequence[object], tiene_fecha: bool) -> Non
     for posicion, item in enumerate(resultados, start=1):
         if tiene_fecha:
             detalles = (
-                f"score: {getattr(item, 'final_score'):.3f} "
-                f"[sem: {getattr(item, 'similarity'):.3f} | temp: {getattr(item, 'temporal_score'):.2f}]"
+                f"score: {item.final_score:.3f} "
+                f"[sem: {item.similarity:.3f} | temp: {item.temporal_score:.2f}]"
             )
         else:
-            detalles = f"similitud: {getattr(item, 'similarity'):.3f}"
+            detalles = f"similitud: {item.similarity:.3f}"
 
-        date_iso = getattr(item, "date_iso", None)
-        if date_iso:
-            detalles += f" | fecha: {date_iso}"
+        if item.date_iso:
+            detalles += f" | fecha: {item.date_iso}"
 
-        print(f"{posicion}. {getattr(item, 'path').name} ({detalles})")
+        print(f"{posicion}. {item.path.name} ({detalles})")
 
 
 def main() -> None:
