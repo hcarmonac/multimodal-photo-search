@@ -215,11 +215,8 @@ def build_gallery_map(
             go.Scatter(
                 x=[qx],
                 y=[qy],
-                mode="markers+text",
+                mode="markers",
                 name="Consulta (UMAP transform)",
-                text=[f'"{query_text}"'],
-                textposition="top center",
-                textfont=dict(size=12, color="#9f1239"),
                 marker=dict(
                     symbol="star",
                     size=20,
