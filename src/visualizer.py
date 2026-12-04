@@ -23,6 +23,7 @@ class GalleryPoint:
     group: str
     date_iso: str | None = None
     rank_info: str = ""
+    thumbnail: str = ""
 
 
 def _encode_thumbnail_base64(image_path: Path) -> str:
@@ -129,6 +130,7 @@ def build_gallery_map(
             group=group,
             date_iso=date_iso,
             rank_info=rank_tuple[1] if rank_tuple else "",
+            thumbnail=_encode_thumbnail_base64(path),
         )
         points.append(pt)
         if rank_tuple is not None:
@@ -146,7 +148,7 @@ def build_gallery_map(
     for group_name in sorted(grouped.keys()):
         items = grouped[group_name]
         customdata = [
-            [_encode_thumbnail_base64(p.path), p.filename, p.group, p.date_iso or "", p.rank_info]
+            [p.thumbnail, p.filename, p.group, p.date_iso or "", p.rank_info]
             for p in items
         ]
         fig.add_trace(
@@ -185,7 +187,7 @@ def build_gallery_map(
     if highlighted_points:
         top_pts = [pt for _, pt in highlighted_points]
         top_customdata = [
-            [_encode_thumbnail_base64(p.path), p.filename, p.group, p.date_iso or "", p.rank_info]
+            [p.thumbnail, p.filename, p.group, p.date_iso or "", p.rank_info]
             for p in top_pts
         ]
         fig.add_trace(
