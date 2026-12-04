@@ -16,8 +16,7 @@ from src.config import MAP_OUTPUT_PATH, MAP_THUMBNAIL_SIZE
 from src.database import PhotoVectorStore, SearchResult
 from src.encoders import MultimodalEncoder
 
-NO_GROUP_LABELS = {NOISE_LABEL, "Sin fecha"}
-NO_GROUP_COLOR = "#94a3b8"
+NOISE_COLOR = "#94a3b8"
 
 
 @dataclass(slots=True)
@@ -91,8 +90,8 @@ def project_embeddings_2d(
 
 def build_gallery_map(
     db: PhotoVectorStore,
+    encoder: MultimodalEncoder,
     output_path: Path = MAP_OUTPUT_PATH,
-    cluster_encoder: MultimodalEncoder | None = None,
     query_text: str | None = None,
     query_embedding: np.ndarray | list[float] | None = None,
     top_results: Sequence[SearchResult] | None = None,
@@ -101,10 +100,8 @@ def build_gallery_map(
     _, embeddings, metadatas = db.get_all_embeddings()
     coords_2d, query_coord = project_embeddings_2d(embeddings, query_embedding=query_embedding)
 
-    # Si se pasa un encoder, los puntos se agrupan por clúster en lugar de por año
-    labels = None
-    if cluster_encoder is not None:
-        labels = name_clusters(find_clusters(coords_2d), embeddings, cluster_encoder)
+    # Álbumes temáticos: clústeres HDBSCAN sobre el mapa 2D con nombre automático
+    labels = name_clusters(find_clusters(coords_2d), embeddings, encoder)
 
     top_lookup: dict[Path, tuple[int, str]] = {}
     if top_results:
@@ -124,10 +121,7 @@ def build_gallery_map(
 
     for idx, (meta, (x, y)) in enumerate(zip(metadatas, coords_2d)):
         date_iso = str(meta["date_iso"]) if "date_iso" in meta else None
-        if labels is not None:
-            group = labels[idx]
-        else:
-            group = date_iso[:4] if date_iso else "Sin fecha"
+        group = labels[idx]
 
         path = Path(str(meta["path"]))
         resolved = path.resolve()
@@ -156,11 +150,11 @@ def build_gallery_map(
     fig = go.Figure()
     palette = px.colors.qualitative.Plotly + px.colors.qualitative.Pastel
 
-    # Capa 1: Todos los puntos de la galería ("Sin fecha" / "Sin clúster" al final y en gris)
-    group_names = sorted(grouped.keys(), key=lambda name: (name in NO_GROUP_LABELS, name))
+    # Capa 1: Todos los puntos de la galería ("Sin clúster" al final y en gris)
+    group_names = sorted(grouped.keys(), key=lambda name: (name == NOISE_LABEL, name))
     for color_idx, group_name in enumerate(group_names):
         items = grouped[group_name]
-        color = NO_GROUP_COLOR if group_name in NO_GROUP_LABELS else palette[color_idx % len(palette)]
+        color = NOISE_COLOR if group_name == NOISE_LABEL else palette[color_idx % len(palette)]
         customdata = [
             [p.thumbnail, p.filename, p.group, p.date_iso or "", p.rank_info]
             for p in items
@@ -265,7 +259,7 @@ def build_gallery_map(
         template="plotly_white",
         xaxis=dict(title="UMAP 1", **axis_style),
         yaxis=dict(title="UMAP 2", **axis_style),
-        legend=dict(title="Capas / Clúster" if labels is not None else "Capas / Año"),
+        legend=dict(title="Capas / Álbum"),
         margin=dict(l=50, r=20, t=60, b=50),
         dragmode="pan",
     )

@@ -11,7 +11,7 @@ El sistema combina recuperación densa en un **espacio latente multimodal compar
 3. **Persistencia y sincronización incremental (`ChromaDB`):** Almacena los vectores en disco usando métrica de similitud coseno junto con el hash SHA-256 y la fecha original de captura extraída de las cabeceras EXIF (`DateTimeOriginal`). Al sincronizar una carpeta, evita recalcular embeddings existentes (y también el hash de los archivos cuyo tamaño y fecha de modificación no han cambiado) y purga automáticamente los registros huérfanos de fotografías borradas, movidas o renombradas en disco.
 4. **Re-ranking híbrido con decaimiento temporal:** Cuando la consulta incluye una referencia temporal en español (ej. *"en verano de 2024"*, *"septiembre del 2026"*), el analizador separa la fecha del concepto visual para no introducir ruido en CLIP, recupera un conjunto amplio de candidatos desde el índice HNSW y reordena los resultados combinando la similitud coseno con un impulso exponencial según la cercanía a la fecha solicitada (sin excluir imágenes que carezcan de metadatos EXIF).
 5. **Mapa semántico 2D y proyección de consultas (`UMAP` + `Plotly`):** Proyecta los embeddings de $\mathbb{R}^{512}$ a $\mathbb{R}^2$ empleando distancia coseno y exporta un gráfico HTML autocontenido (`gallery_map.html`) con miniaturas incrustadas en base64. Al pasar una consulta con `-q`, la proyecta mediante `UMAP.transform()` y resalta el Top-K recuperado *(nota: por el modality gap entre texto e imagen en CLIP y la interpolación fuera de muestra en 2D, es normal que la consulta no caiga justo en el centro del Top-K; el ranking real se calcula siempre en las 512 dimensiones originales)*.
-6. **Clustering automático de álbumes (`HDBSCAN`):** Con `--clusters`, agrupa los puntos del mapa 2D sin fijar de antemano el número de grupos y colorea el mapa por clúster en lugar de por año. Cada clúster se nombra automáticamente comparando su embedding medio con una lista de etiquetas genéricas en español (*comida*, *selfie*, *grupo de amigos*, *apuntes y documentos*...) mediante el encoder textual de CLIP. Las fotos que no encajan en ningún grupo aparecen como *Sin clúster*.
+6. **Clustering automático de álbumes (`HDBSCAN`):** El mapa 2D agrupa los puntos en álbumes temáticos sin fijar de antemano el número de grupos y colorea cada foto según su álbum. Cada clúster se nombra automáticamente comparando su embedding medio con una lista de etiquetas genéricas en español (*comida*, *selfie*, *grupo de amigos*, *apuntes y documentos*...) mediante el encoder textual de CLIP. Las fotos que no encajan en ningún grupo aparecen como *Sin clúster*.
 
 ## Estructura del proyecto
 
@@ -58,19 +58,12 @@ Arranque rápido (consulta directamente sobre la base de datos persistente sin e
 python main.py
 ```
 
-Generar el mapa semántico 2D de la galería (opcionalmente proyectando una búsqueda y resaltando su Top-K):
+Generar el mapa semántico 2D de la galería agrupado en álbumes temáticos (opcionalmente proyectando una búsqueda y resaltando su Top-K):
 
 ```bash
 python main.py --mapa
 python main.py --mapa -q "perro corriendo en el parque"
 ```
-
-Generar el mapa coloreado por clústeres automáticos (también se puede combinar con `-q`):
-
-```bash
-python main.py --clusters
-```
-
 Ejemplos de consultas soportadas:
 - `perro corriendo en el parque` (búsqueda semántica pura)
 - `fotos en la playa en verano de 2024` (búsqueda híbrida con re-ranking temporal)
