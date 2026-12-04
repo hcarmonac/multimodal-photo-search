@@ -6,7 +6,7 @@ from typing import Sequence
 from src.database import PhotoVectorStore
 from src.encoders import MultimodalEncoder
 from src.indexer import index_directory
-from src.search import search_photos
+from src.search import parse_temporal_query, search_photos
 from src.visualizer import build_gallery_map
 
 
@@ -87,7 +87,9 @@ def main() -> None:
                 print(f'\nResultados para "{query_text}":')
                 top_results, tiene_fecha = search_photos(query_text, db, encoder)
                 print_search_results(top_results, tiene_fecha)
-                query_embedding = encoder.encode_text(query_text)
+                # Proyectar la misma consulta semántica que usa el buscador (sin la fecha)
+                semantic_query, _, _ = parse_temporal_query(query_text)
+                query_embedding = encoder.encode_text(semantic_query)
 
             print("\nGenerando mapa 2D de embeddings con UMAP...")
             ruta_mapa = build_gallery_map(

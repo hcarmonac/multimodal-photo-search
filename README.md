@@ -33,7 +33,7 @@ multimodal-photo-search/
 ## Instalación y uso
 
 ```bash
-git clone [https://github.com/hcarmonac/multimodal-photo-search.git](https://github.com/hcarmonac/multimodal-photo-search.git)
+git clone https://github.com/hcarmonac/multimodal-photo-search.git
 cd multimodal-photo-search
 python -m venv .venv
 source .venv/bin/activate
