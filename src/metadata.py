@@ -6,6 +6,9 @@ from pillow_heif import register_heif_opener
 
 register_heif_opener()
 
+# Errores que pueden aparecer al abrir una imagen dañada, enorme o en un formato no soportado
+IMAGE_READ_ERRORS = (OSError, ValueError, RuntimeError, Image.DecompressionBombError)
+
 EXIF_SUBIFD_OFFSET = 0x8769
 TAG_DATETIME_ORIGINAL = 36867
 TAG_DATETIME_DIGITIZED = 36868

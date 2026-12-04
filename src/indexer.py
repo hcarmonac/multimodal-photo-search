@@ -6,7 +6,7 @@ from PIL import Image, ImageOps
 from src.config import BATCH_SIZE, THUMBNAIL_SIZE, VALID_EXTENSIONS
 from src.database import PhotoVectorStore
 from src.encoders import MultimodalEncoder
-from src.metadata import extract_photo_metadata
+from src.metadata import IMAGE_READ_ERRORS, extract_photo_metadata
 
 
 def _compute_sha256(file_path: Path) -> str:
@@ -61,15 +61,19 @@ def index_directory(
     outdated_ids: list[str] = []
 
     for path in candidate_files:
-        resolved = str(path.resolve())
-        signature = _file_signature(path)
-        stored_id = id_by_path.get(resolved)
-        if stored_id is not None:
-            stored_meta = stored[stored_id]
-            if (stored_meta.get("file_size"), stored_meta.get("mtime_ns")) == signature:
-                continue
+        try:
+            resolved = str(path.resolve())
+            signature = _file_signature(path)
+            stored_id = id_by_path.get(resolved)
+            if stored_id is not None:
+                stored_meta = stored[stored_id]
+                if (stored_meta.get("file_size"), stored_meta.get("mtime_ns")) == signature:
+                    continue
 
-        file_hash = _compute_sha256(path)
+            file_hash = _compute_sha256(path)
+        except OSError as error:
+            print(f"No se pudo leer {path}: {error}")
+            continue
 
         if stored_id is not None and stored_id != file_hash:
             # El contenido del archivo cambió: el registro antiguo ya no es válido
@@ -111,7 +115,7 @@ def index_directory(
                     meta = extract_photo_metadata(img, path)
                     photo = ImageOps.exif_transpose(img).convert("RGB")
                     photo.thumbnail(THUMBNAIL_SIZE)
-            except OSError as error:
+            except IMAGE_READ_ERRORS as error:
                 print(f"No se pudo abrir {path}: {error}")
                 continue
 

@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 from PIL import Image, ImageOps
 from umap import UMAP
 
-import src.metadata  # noqa: F401  # Registra soporte HEIC en Pillow
+from src.metadata import IMAGE_READ_ERRORS  # Importarlo también registra el soporte HEIC en Pillow
 from src.config import MAP_OUTPUT_PATH, MAP_THUMBNAIL_SIZE
 from src.database import PhotoVectorStore
 
@@ -35,7 +35,7 @@ def _encode_thumbnail_base64(image_path: Path) -> str:
             thumb.save(buffer, format="JPEG", quality=75)
             encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
             return f"data:image/jpeg;base64,{encoded}"
-    except OSError:
+    except IMAGE_READ_ERRORS:
         return ""
 
 
