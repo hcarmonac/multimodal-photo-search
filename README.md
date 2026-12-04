@@ -64,6 +64,11 @@ Generar el mapa semántico 2D de la galería agrupado en álbumes temáticos (op
 python main.py --mapa
 python main.py --mapa -q "perro corriendo en el parque"
 ```
+
+![Mapa semántico 2D de la galería para la consulta "grupo de amigos en una cascada en 2026"](docs/mapa-semantico.png)
+
+*Mapa semántico 2D generado con `--mapa -q "grupo de amigos en una cascada en 2026"`: cada color es un álbum descubierto por HDBSCAN, la estrella marca la posición proyectada de la consulta y los círculos rojos su Top-5. Al pasar el cursor por un punto se ve su miniatura, su puntuación (semántica y temporal), su álbum y su fecha EXIF.*
+
 Ejemplos de consultas soportadas:
 - `perro corriendo en el parque` (búsqueda semántica pura)
 - `fotos en la playa en verano de 2024` (búsqueda híbrida con re-ranking temporal)
