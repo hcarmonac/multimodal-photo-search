@@ -45,6 +45,11 @@ def main() -> None:
         help="Genera el mapa interactivo 2D (UMAP) de la galería y lo abre en el navegador",
     )
     parser.add_argument(
+        "--clusters",
+        action="store_true",
+        help="Genera el mapa 2D coloreando las fotos por clústeres automáticos (HDBSCAN) en lugar de por año",
+    )
+    parser.add_argument(
         "-q",
         "--query",
         type=str,
@@ -75,7 +80,7 @@ def main() -> None:
                 parser.exit(1, f"{error}\n")
             print(error)
 
-    if args.mapa or args.query:
+    if args.mapa or args.query or args.clusters:
         try:
             query_text = args.query.strip() if args.query else None
             query_embedding = None
@@ -97,6 +102,7 @@ def main() -> None:
                 query_embedding=query_embedding,
                 top_results=top_results,
                 has_temporal_filter=tiene_fecha,
+                cluster_encoder=encoder if args.clusters else None,
             )
             print(f"Mapa guardado en: {ruta_mapa}")
             webbrowser.open(ruta_mapa.as_uri())

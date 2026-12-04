@@ -5,13 +5,19 @@ from pathlib import Path
 from typing import Sequence
 
 import numpy as np
+import plotly.express as px
 import plotly.graph_objects as go
 from PIL import Image, ImageOps
 from umap import UMAP
 
 from src.metadata import IMAGE_READ_ERRORS  # Importarlo también registra el soporte HEIC en Pillow
+from src.clustering import NOISE_LABEL, find_clusters, name_clusters
 from src.config import MAP_OUTPUT_PATH, MAP_THUMBNAIL_SIZE
 from src.database import PhotoVectorStore, SearchResult
+from src.encoders import MultimodalEncoder
+
+NO_GROUP_LABELS = {NOISE_LABEL, "Sin fecha"}
+NO_GROUP_COLOR = "#94a3b8"
 
 
 @dataclass(slots=True)
@@ -86,7 +92,7 @@ def project_embeddings_2d(
 def build_gallery_map(
     db: PhotoVectorStore,
     output_path: Path = MAP_OUTPUT_PATH,
-    labels: list[str] | None = None,
+    cluster_encoder: MultimodalEncoder | None = None,
     query_text: str | None = None,
     query_embedding: np.ndarray | list[float] | None = None,
     top_results: Sequence[SearchResult] | None = None,
@@ -94,6 +100,11 @@ def build_gallery_map(
 ) -> Path:
     _, embeddings, metadatas = db.get_all_embeddings()
     coords_2d, query_coord = project_embeddings_2d(embeddings, query_embedding=query_embedding)
+
+    # Si se pasa un encoder, los puntos se agrupan por clúster en lugar de por año
+    labels = None
+    if cluster_encoder is not None:
+        labels = name_clusters(find_clusters(coords_2d), embeddings, cluster_encoder)
 
     top_lookup: dict[Path, tuple[int, str]] = {}
     if top_results:
@@ -143,10 +154,13 @@ def build_gallery_map(
         grouped.setdefault(pt.group, []).append(pt)
 
     fig = go.Figure()
+    palette = px.colors.qualitative.Plotly + px.colors.qualitative.Pastel
 
-    # Capa 1: Todos los puntos de la galería
-    for group_name in sorted(grouped.keys()):
+    # Capa 1: Todos los puntos de la galería ("Sin fecha" / "Sin clúster" al final y en gris)
+    group_names = sorted(grouped.keys(), key=lambda name: (name in NO_GROUP_LABELS, name))
+    for color_idx, group_name in enumerate(group_names):
         items = grouped[group_name]
+        color = NO_GROUP_COLOR if group_name in NO_GROUP_LABELS else palette[color_idx % len(palette)]
         customdata = [
             [p.thumbnail, p.filename, p.group, p.date_iso or "", p.rank_info]
             for p in items
@@ -157,7 +171,7 @@ def build_gallery_map(
                 y=[p.y for p in items],
                 mode="markers",
                 name=f"{group_name} ({len(items)})",
-                marker=dict(size=11, opacity=0.88, line=dict(width=1.2, color="#ffffff")),
+                marker=dict(size=11, opacity=0.88, color=color, line=dict(width=1.2, color="#ffffff")),
                 customdata=customdata,
                 hoverinfo="none",
             )
@@ -251,7 +265,7 @@ def build_gallery_map(
         template="plotly_white",
         xaxis=dict(title="UMAP 1", **axis_style),
         yaxis=dict(title="UMAP 2", **axis_style),
-        legend=dict(title="Capas / Año"),
+        legend=dict(title="Capas / Clúster" if labels is not None else "Capas / Año"),
         margin=dict(l=50, r=20, t=60, b=50),
         dragmode="pan",
     )

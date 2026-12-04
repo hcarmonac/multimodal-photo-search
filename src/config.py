@@ -28,3 +28,28 @@ TEMPORAL_BOOST_WEIGHT = 0.07
 # Mapa 2D de la galería
 MAP_OUTPUT_PATH = BASE_DIR / "gallery_map.html"
 MAP_THUMBNAIL_SIZE = (120, 120)
+
+# Clustering automático de álbumes en el mapa 2D
+MIN_CLUSTER_SIZE = 5
+CLUSTER_LABEL_CANDIDATES = [
+    "comida",
+    "bebidas",
+    "apuntes y documentos",
+    "pizarra o clase",
+    "pantallas y ordenadores",
+    "selfie",
+    "retrato de una persona",
+    "grupo de amigos",
+    "fiesta de noche",
+    "deporte",
+    "paisaje de naturaleza",
+    "playa y mar",
+    "montaña",
+    "ciudad y calles",
+    "edificios y monumentos",
+    "interior de una casa",
+    "animales",
+    "coches y vehículos",
+    "cielo y atardecer",
+    "objetos",
+]
