@@ -32,10 +32,6 @@ class PhotoVectorStore:
     def count(self) -> int:
         return self.collection.count()
 
-    def get_existing_ids(self) -> set[str]:
-        records = self.collection.get(include=[])
-        return set(records["ids"])
-
     def add_photos(
         self,
         ids: list[str],
@@ -50,13 +46,17 @@ class PhotoVectorStore:
             metadatas=metadatas,
         )
 
-    def get_all_paths(self) -> dict[str, str]:
+    def get_all_metadatas(self) -> dict[str, dict[str, Any]]:
         records = self.collection.get(include=["metadatas"])
         return {
-            photo_id: str(meta["path"])
+            photo_id: dict(meta) if meta else {}
             for photo_id, meta in zip(records["ids"], records["metadatas"])
-            if meta and "path" in meta
         }
+
+    def update_metadatas(self, ids: list[str], metadatas: list[dict[str, Any]]) -> None:
+        if not ids:
+            return
+        self.collection.update(ids=ids, metadatas=metadatas)
 
     def delete_photos(self, ids: list[str]) -> None:
         if not ids:
